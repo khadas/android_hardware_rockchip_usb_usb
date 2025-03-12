@@ -52,11 +52,14 @@ volatile bool destroyThread;
 constexpr char kTypecPath[] = "/sys/class/typec";
 constexpr char kPowerSupplyUsbType[] = "/sys/class/power_supply/usb/usb_type";
 constexpr char kGadgetNameProp[] = "vendor.usb.controller";
+constexpr char kGadgetNameBackupProp[] = "sys.usb.controller";
 constexpr char kUsbDataEnablePath[] = "/sys/bus/platform/drivers/dwc3/bind";
 constexpr char kUsbDataDisablePath[] = "/sys/bus/platform/drivers/dwc3/unbind";
 
 void queryVersionHelper(android::hardware::usb::Usb *usb,
                         std::vector<PortStatus> *currentPortStatus);
+
+static string mUDCProp;
 
 // TODO: Check VTS
 ScopedAStatus Usb::enableUsbData(const string& in_portName, bool in_enable,
@@ -67,17 +70,15 @@ ScopedAStatus Usb::enableUsbData(const string& in_portName, bool in_enable,
     bool result = true;
     std::vector<PortStatus> currentPortStatus;
 
-    string EnableVal = GetProperty(kGadgetNameProp, "fc000000.usb");
-    string DisableVal = GetProperty(kGadgetNameProp, "fc000000.usb");
     if (in_enable) {
         ALOGI("Enable Usb Data (PATH:%s)", kUsbDataEnablePath);
-        if (!WriteStringToFile(EnableVal /* connect */, kUsbDataEnablePath)) {
+        if (!WriteStringToFile(mUDCProp /* connect */, kUsbDataEnablePath)) {
             ALOGE("Not able to turn on usb connection notification: %s", strerror(errno));
             result = false;
         }
     } else {
         ALOGI("Disable Usb Data (PATH:%s)", kUsbDataDisablePath);
-        if (!WriteStringToFile(DisableVal /* disconnect */, kUsbDataDisablePath)) {
+        if (!WriteStringToFile(mUDCProp /* disconnect */, kUsbDataDisablePath)) {
             ALOGE("Not able to turn on usb connection notification: %s", strerror(errno));
             result = false;
         }
@@ -297,6 +298,8 @@ Usb::Usb()
         ALOGE("pthread_condattr_destroy failed: %s", strerror(errno));
         abort();
     }
+    string backupUDCProp = GetProperty(kGadgetNameBackupProp, "fc000000.usb");
+    mUDCProp = GetProperty(kGadgetNameProp, backupUDCProp);
 }
 
 ScopedAStatus Usb::switchRole(const string& in_portName, const PortRole& in_role,
