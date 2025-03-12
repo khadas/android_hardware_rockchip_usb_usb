@@ -807,6 +807,24 @@ ScopedAStatus Usb::setCallback(const shared_ptr<IUsbCallback>& in_callback) {
     return ScopedAStatus::ok();
 }
 
+binder_status_t Usb::dump(int fd, const char **, unsigned int) {
+    std::string buf(::android::base::StringPrintf(
+            "Usb Aidl Hal dump: "
+            "UDC controller: %s\n", mUDCProp.c_str()));
+
+    std::vector<PortStatus> currentPortStatus;
+    queryVersionHelper(this, &currentPortStatus);
+    for (int i = 0; i < currentPortStatus.size(); i++) {
+        buf += currentPortStatus[i].toString() + "\n";
+    }
+
+    if (!::android::base::WriteStringToFd(buf, fd)) {
+        ALOGD("Failed to dump state to fd");
+    }
+    fsync(fd);
+    return STATUS_OK;
+}
+
 } // namespace usb
 } // namespace hardware
 } // namespace android

@@ -61,6 +61,8 @@ struct Usb : public BnUsb {
         int64_t in_transactionId) override;
     ScopedAStatus resetUsbPort(const string& in_portName, int64_t in_transactionId) override;
 
+    binder_status_t dump(int fd, const char **args, unsigned int numArgs) override;
+
     std::shared_ptr<::aidl::android::hardware::usb::IUsbCallback> mCallback;
     // Protects mCallback variable
     pthread_mutex_t mLock;
